@@ -2,7 +2,6 @@ package mssql
 
 import (
 	"encoding/binary"
-	"errors"
 	"io"
 )
 
@@ -46,226 +45,85 @@ type tdsBuffer struct {
 }
 
 func newTdsBuffer(bufsize uint16, transport io.ReadWriteCloser) *tdsBuffer {
-	return &tdsBuffer{
-		packetSize: int(bufsize),
-		wbuf:       make([]byte, bufsize),
-		rbuf:       make([]byte, bufsize),
-		rpos:       8,
-		transport:  transport,
-	}
+	_ = "STUB: not implemented"
+	return nil
 }
 
-func (rw *tdsBuffer) ResizeBuffer(packetSize int) {
-	rw.packetSize = packetSize
-}
+func (rw *tdsBuffer) ResizeBuffer(packetSize int) { _ = "STUB: not implemented"; return }
 
-func (w *tdsBuffer) PackageSize() int {
-	return w.packetSize
-}
+func (w *tdsBuffer) PackageSize() int { _ = "STUB: not implemented"; return 0 }
 
 func (w *tdsBuffer) flush() (err error) {
+	_ = "STUB: not implemented"
 	// Write packet size.
-	w.wbuf[0] = byte(w.wPacketType)
-	binary.BigEndian.PutUint16(w.wbuf[2:], uint16(w.wpos))
-	w.wbuf[6] = w.wPacketSeq
-
-	// Write packet into underlying transport.
-	if _, err = w.transport.Write(w.wbuf[:w.wpos]); err != nil {
-		return err
-	}
-	// It is possible to create a whole new buffer after a flush.
-	// Useful for debugging. Normally reuse the buffer.
-	// w.wbuf = make([]byte, 1<<16)
-
-	// Execute afterFirst hook if it is set.
-	if w.afterFirst != nil {
-		w.afterFirst()
-		w.afterFirst = nil
-	}
-
-	w.wpos = 8
-	w.wPacketSeq++
 	return nil
 }
+
+// Write packet into underlying transport.
+
+// It is possible to create a whole new buffer after a flush.
+// Useful for debugging. Normally reuse the buffer.
+// w.wbuf = make([]byte, 1<<16)
+
+// Execute afterFirst hook if it is set.
 
 func (w *tdsBuffer) Write(p []byte) (total int, err error) {
-	for {
-		copied := copy(w.wbuf[w.wpos:w.packetSize], p)
-		w.wpos += copied
-		total += copied
-		if copied == len(p) {
-			return
-		}
-		if err = w.flush(); err != nil {
-			return
-		}
-		p = p[copied:]
-	}
+	_ = "STUB: not implemented"
+	return 0, nil
 }
 
-func (w *tdsBuffer) WriteByte(b byte) error {
-	if int(w.wpos) == len(w.wbuf) || w.wpos == w.packetSize {
-		if err := w.flush(); err != nil {
-			return err
-		}
-	}
-	w.wbuf[w.wpos] = b
-	w.wpos += 1
-	return nil
-}
+func (w *tdsBuffer) WriteByte(b byte) error { _ = "STUB: not implemented"; return nil }
 
 func (w *tdsBuffer) BeginPacket(packetType packetType, resetSession bool) {
-	status := byte(0)
-	if resetSession {
-		switch packetType {
-		// Reset session can only be set on the following packet types.
-		case packSQLBatch, packRPCRequest, packTransMgrReq:
-			status = 0x8
-		}
-	}
-	w.wbuf[1] = status // Packet is incomplete. This byte is set again in FinishPacket.
-	w.wpos = 8
-	w.wPacketSeq = 1
-	w.wPacketType = packetType
+	_ = "STUB: not implemented"
+	return
 }
 
+// Reset session can only be set on the following packet types.
+
+// Packet is incomplete. This byte is set again in FinishPacket.
+
 func (w *tdsBuffer) FinishPacket() error {
-	w.wbuf[1] |= 1 // Mark this as the last packet in the message.
-	return w.flush()
+	_ = "STUB: not implemented"
+	// Mark this as the last packet in the message.
+	return nil
 }
 
 var headerSize = binary.Size(header{})
 
-func (r *tdsBuffer) readNextPacket() error {
-	buf := r.rbuf[:headerSize]
-	_, err := io.ReadFull(r.transport, buf)
-	if err != nil {
-		return err
-	}
-	h := header{
-		PacketType: packetType(buf[0]),
-		Status:     buf[1],
-		Size:       binary.BigEndian.Uint16(buf[2:4]),
-		Spid:       binary.BigEndian.Uint16(buf[4:6]),
-		PacketNo:   buf[6],
-		Pad:        buf[7],
-	}
-	if int(h.Size) > r.packetSize {
-		return errors.New("invalid packet size, it is longer than buffer size")
-	}
-	if headerSize > int(h.Size) {
-		return errors.New("invalid packet size, it is shorter than header size")
-	}
-	_, err = io.ReadFull(r.transport, r.rbuf[headerSize:h.Size])
-	//s := base64.StdEncoding.EncodeToString(r.rbuf[headerSize:h.Size])
-	//fmt.Print(s)
-	if err != nil {
-		return err
-	}
-	r.rpos = headerSize
-	r.rsize = int(h.Size)
-	r.final = h.Status != 0
-	r.rPacketType = h.PacketType
-	return nil
-}
+func (r *tdsBuffer) readNextPacket() error { _ = "STUB: not implemented"; return nil }
+
+//s := base64.StdEncoding.EncodeToString(r.rbuf[headerSize:h.Size])
+//fmt.Print(s)
 
 func (r *tdsBuffer) BeginRead() (packetType, error) {
-	err := r.readNextPacket()
-	if err != nil {
-		return 0, err
-	}
-	return r.rPacketType, nil
+	_ = "STUB: not implemented"
+	return *new(packetType), nil
 }
 
-func (r *tdsBuffer) ReadByte() (res byte, err error) {
-	if r.rpos == r.rsize {
-		if r.final {
-			return 0, io.EOF
-		}
-		err = r.readNextPacket()
-		if err != nil {
-			return 0, err
-		}
-	}
-	res = r.rbuf[r.rpos]
-	r.rpos++
-	return res, nil
-}
+func (r *tdsBuffer) ReadByte() (res byte, err error) { _ = "STUB: not implemented"; return 0, nil }
 
-func (r *tdsBuffer) byte() byte {
-	b, err := r.ReadByte()
-	if err != nil {
-		badStreamPanic(err)
-	}
-	return b
-}
+func (r *tdsBuffer) byte() byte { _ = "STUB: not implemented"; return 0 }
 
-func (r *tdsBuffer) ReadFull(buf []byte) {
-	_, err := io.ReadFull(r, buf[:])
-	if err != nil {
-		badStreamPanic(err)
-	}
-}
+func (r *tdsBuffer) ReadFull(buf []byte) { _ = "STUB: not implemented"; return }
 
-func (r *tdsBuffer) uint64() uint64 {
-	var buf [8]byte
-	r.ReadFull(buf[:])
-	return binary.LittleEndian.Uint64(buf[:])
-}
+func (r *tdsBuffer) uint64() uint64 { _ = "STUB: not implemented"; return 0 }
 
-func (r *tdsBuffer) int32() int32 {
-	return int32(r.uint32())
-}
+func (r *tdsBuffer) int32() int32 { _ = "STUB: not implemented"; return 0 }
 
-func (r *tdsBuffer) uint32() uint32 {
-	var buf [4]byte
-	r.ReadFull(buf[:])
-	return binary.LittleEndian.Uint32(buf[:])
-}
+func (r *tdsBuffer) uint32() uint32 { _ = "STUB: not implemented"; return 0 }
 
-func (r *tdsBuffer) uint16() uint16 {
-	var buf [2]byte
-	r.ReadFull(buf[:])
-	return binary.LittleEndian.Uint16(buf[:])
-}
+func (r *tdsBuffer) uint16() uint16 { _ = "STUB: not implemented"; return 0 }
 
-func (r *tdsBuffer) BVarChar() string {
-	return readBVarCharOrPanic(r)
-}
+func (r *tdsBuffer) BVarChar() string { _ = "STUB: not implemented"; return "" }
 
-func readBVarCharOrPanic(r io.Reader) string {
-	s, err := readBVarChar(r)
-	if err != nil {
-		badStreamPanic(err)
-	}
-	return s
-}
+func readBVarCharOrPanic(r io.Reader) string { _ = "STUB: not implemented"; return "" }
 
-func readUsVarCharOrPanic(r io.Reader) string {
-	s, err := readUsVarChar(r)
-	if err != nil {
-		badStreamPanic(err)
-	}
-	return s
-}
+func readUsVarCharOrPanic(r io.Reader) string { _ = "STUB: not implemented"; return "" }
 
-func (r *tdsBuffer) UsVarChar() string {
-	return readUsVarCharOrPanic(r)
-}
+func (r *tdsBuffer) UsVarChar() string { _ = "STUB: not implemented"; return "" }
 
 func (r *tdsBuffer) Read(buf []byte) (copied int, err error) {
-	copied = 0
-	err = nil
-	if r.rpos == r.rsize {
-		if r.final {
-			return 0, io.EOF
-		}
-		err = r.readNextPacket()
-		if err != nil {
-			return
-		}
-	}
-	copied = copy(buf, r.rbuf[r.rpos:r.rsize])
-	r.rpos += copied
-	return
+	_ = "STUB: not implemented"
+	return 0, nil
 }

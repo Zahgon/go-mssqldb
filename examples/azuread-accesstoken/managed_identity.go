@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/Azure/go-autorest/autorest/adal"
 	mssql "github.com/denisenkom/go-mssqldb"
 )
 
@@ -64,19 +63,6 @@ func main() {
 }
 
 func getMSITokenProvider() (func() (string, error), error) {
-	msiEndpoint, err := adal.GetMSIEndpoint()
-	if err != nil {
-		return nil, err
-	}
-	msi, err := adal.NewServicePrincipalTokenFromMSI(
-		msiEndpoint, "https://database.windows.net/")
-	if err != nil {
-		return nil, err
-	}
-
-	return func() (string, error) {
-		msi.EnsureFresh()
-		token := msi.OAuthToken()
-		return token, nil
-	}, nil
+	_ = "STUB: not implemented"
+	return nil, nil
 }

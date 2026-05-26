@@ -5,8 +5,6 @@ import (
 	"flag"
 	"fmt"
 	"log"
-
-	"github.com/denisenkom/go-mssqldb"
 )
 
 var (
@@ -92,20 +90,6 @@ func main() {
 
 }
 
-func generateString(x int, n int) string {
-	letters := "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
-	b := make([]byte, n)
-	for i := range b {
-		b[i] = letters[i%len(letters)]
-	}
-	return string(b)
-}
-func generateStringUnicode(x int, n int) string {
-	letters := "ab©💾é?ghïjklmnopqЯ☀tuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+func generateString(x int, n int) string { _ = "STUB: not implemented"; return "" }
 
-	b := make([]byte, n)
-	for i := range b {
-		b[i] = letters[i%len(letters)]
-	}
-	return string(b)
-}
+func generateStringUnicode(x int, n int) string { _ = "STUB: not implemented"; return "" }

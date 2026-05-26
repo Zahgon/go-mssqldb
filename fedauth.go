@@ -2,7 +2,6 @@ package mssql
 
 import (
 	"context"
-	"errors"
 
 	"github.com/denisenkom/go-mssqldb/msdsn"
 )
@@ -45,16 +44,8 @@ const (
 // to indicate why a token is not available.
 // The returned connector may be used with sql.OpenDB.
 func NewSecurityTokenConnector(config msdsn.Config, tokenProvider func(ctx context.Context) (string, error)) (*Connector, error) {
-	if tokenProvider == nil {
-		return nil, errors.New("mssql: tokenProvider cannot be nil")
-	}
-
-	conn := NewConnectorConfig(config)
-	conn.fedAuthRequired = true
-	conn.fedAuthLibrary = FedAuthLibrarySecurityToken
-	conn.securityTokenProvider = tokenProvider
-
-	return conn, nil
+	_ = "STUB: not implemented"
+	return nil, nil
 }
 
 // NewActiveDirectoryTokenConnector creates a new connector from a Config and an Active Directory token provider.
@@ -67,15 +58,6 @@ func NewSecurityTokenConnector(config msdsn.Config, tokenProvider func(ctx conte
 //
 // The returned connector may be used with sql.OpenDB.
 func NewActiveDirectoryTokenConnector(config msdsn.Config, adalWorkflow byte, tokenProvider func(ctx context.Context, serverSPN, stsURL string) (string, error)) (*Connector, error) {
-	if tokenProvider == nil {
-		return nil, errors.New("mssql: tokenProvider cannot be nil")
-	}
-
-	conn := NewConnectorConfig(config)
-	conn.fedAuthRequired = true
-	conn.fedAuthLibrary = FedAuthLibraryADAL
-	conn.fedAuthADALWorkflow = adalWorkflow
-	conn.adalTokenProvider = tokenProvider
-
-	return conn, nil
+	_ = "STUB: not implemented"
+	return nil, nil
 }

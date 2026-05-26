@@ -1,8 +1,6 @@
 package mssql
 
 import (
-	"fmt"
-	"strings"
 	"syscall"
 	"unsafe"
 )
@@ -114,153 +112,15 @@ type SSPIAuth struct {
 }
 
 func getAuth(user, password, service, workstation string) (auth, bool) {
-	if user == "" {
-		return &SSPIAuth{Service: service}, true
-	}
-	if !strings.ContainsRune(user, '\\') {
-		return nil, false
-	}
-	domain_user := strings.SplitN(user, "\\", 2)
-	return &SSPIAuth{
-		Domain:   domain_user[0],
-		UserName: domain_user[1],
-		Password: password,
-		Service:  service,
-	}, true
+	_ = "STUB: not implemented"
+	return *new(auth), false
 }
 
-func (auth *SSPIAuth) InitialBytes() ([]byte, error) {
-	var identity *SEC_WINNT_AUTH_IDENTITY
-	if auth.UserName != "" {
-		identity = &SEC_WINNT_AUTH_IDENTITY{
-			Flags:          SEC_WINNT_AUTH_IDENTITY_UNICODE,
-			Password:       syscall.StringToUTF16Ptr(auth.Password),
-			PasswordLength: uint32(len(auth.Password)),
-			Domain:         syscall.StringToUTF16Ptr(auth.Domain),
-			DomainLength:   uint32(len(auth.Domain)),
-			User:           syscall.StringToUTF16Ptr(auth.UserName),
-			UserLength:     uint32(len(auth.UserName)),
-		}
-	}
-	var ts TimeStamp
-	sec_ok, _, _ := syscall.Syscall9(sec_fn.AcquireCredentialsHandle,
-		9,
-		0,
-		uintptr(unsafe.Pointer(syscall.StringToUTF16Ptr("Negotiate"))),
-		SECPKG_CRED_OUTBOUND,
-		0,
-		uintptr(unsafe.Pointer(identity)),
-		0,
-		0,
-		uintptr(unsafe.Pointer(&auth.cred)),
-		uintptr(unsafe.Pointer(&ts)))
-	if sec_ok != SEC_E_OK {
-		return nil, fmt.Errorf("AcquireCredentialsHandle failed %x", sec_ok)
-	}
-
-	var buf SecBuffer
-	var desc SecBufferDesc
-	desc.ulVersion = SECBUFFER_VERSION
-	desc.cBuffers = 1
-	desc.pBuffers = &buf
-
-	outbuf := make([]byte, NTLMBUF_LEN)
-	buf.cbBuffer = NTLMBUF_LEN
-	buf.BufferType = SECBUFFER_TOKEN
-	buf.pvBuffer = &outbuf[0]
-
-	var attrs uint32
-	sec_ok, _, _ = syscall.Syscall12(sec_fn.InitializeSecurityContext,
-		12,
-		uintptr(unsafe.Pointer(&auth.cred)),
-		0,
-		uintptr(unsafe.Pointer(syscall.StringToUTF16Ptr(auth.Service))),
-		ISC_REQ,
-		0,
-		SECURITY_NETWORK_DREP,
-		0,
-		0,
-		uintptr(unsafe.Pointer(&auth.ctxt)),
-		uintptr(unsafe.Pointer(&desc)),
-		uintptr(unsafe.Pointer(&attrs)),
-		uintptr(unsafe.Pointer(&ts)))
-	if sec_ok == SEC_I_COMPLETE_AND_CONTINUE ||
-		sec_ok == SEC_I_COMPLETE_NEEDED {
-		syscall.Syscall6(sec_fn.CompleteAuthToken,
-			2,
-			uintptr(unsafe.Pointer(&auth.ctxt)),
-			uintptr(unsafe.Pointer(&desc)),
-			0, 0, 0, 0)
-	} else if sec_ok != SEC_E_OK &&
-		sec_ok != SEC_I_CONTINUE_NEEDED {
-		syscall.Syscall6(sec_fn.FreeCredentialsHandle,
-			1,
-			uintptr(unsafe.Pointer(&auth.cred)),
-			0, 0, 0, 0, 0)
-		return nil, fmt.Errorf("InitialBytes InitializeSecurityContext failed %x", sec_ok)
-	}
-	return outbuf[:buf.cbBuffer], nil
-}
+func (auth *SSPIAuth) InitialBytes() ([]byte, error) { _ = "STUB: not implemented"; return nil, nil }
 
 func (auth *SSPIAuth) NextBytes(bytes []byte) ([]byte, error) {
-	var in_buf, out_buf SecBuffer
-	var in_desc, out_desc SecBufferDesc
-
-	in_desc.ulVersion = SECBUFFER_VERSION
-	in_desc.cBuffers = 1
-	in_desc.pBuffers = &in_buf
-
-	out_desc.ulVersion = SECBUFFER_VERSION
-	out_desc.cBuffers = 1
-	out_desc.pBuffers = &out_buf
-
-	in_buf.BufferType = SECBUFFER_TOKEN
-	in_buf.pvBuffer = &bytes[0]
-	in_buf.cbBuffer = uint32(len(bytes))
-
-	outbuf := make([]byte, NTLMBUF_LEN)
-	out_buf.BufferType = SECBUFFER_TOKEN
-	out_buf.pvBuffer = &outbuf[0]
-	out_buf.cbBuffer = NTLMBUF_LEN
-
-	var attrs uint32
-	var ts TimeStamp
-	sec_ok, _, _ := syscall.Syscall12(sec_fn.InitializeSecurityContext,
-		12,
-		uintptr(unsafe.Pointer(&auth.cred)),
-		uintptr(unsafe.Pointer(&auth.ctxt)),
-		uintptr(unsafe.Pointer(syscall.StringToUTF16Ptr(auth.Service))),
-		ISC_REQ,
-		0,
-		SECURITY_NETWORK_DREP,
-		uintptr(unsafe.Pointer(&in_desc)),
-		0,
-		uintptr(unsafe.Pointer(&auth.ctxt)),
-		uintptr(unsafe.Pointer(&out_desc)),
-		uintptr(unsafe.Pointer(&attrs)),
-		uintptr(unsafe.Pointer(&ts)))
-	if sec_ok == SEC_I_COMPLETE_AND_CONTINUE ||
-		sec_ok == SEC_I_COMPLETE_NEEDED {
-		syscall.Syscall6(sec_fn.CompleteAuthToken,
-			2,
-			uintptr(unsafe.Pointer(&auth.ctxt)),
-			uintptr(unsafe.Pointer(&out_desc)),
-			0, 0, 0, 0)
-	} else if sec_ok != SEC_E_OK &&
-		sec_ok != SEC_I_CONTINUE_NEEDED {
-		return nil, fmt.Errorf("NextBytes InitializeSecurityContext failed %x", sec_ok)
-	}
-
-	return outbuf[:out_buf.cbBuffer], nil
+	_ = "STUB: not implemented"
+	return nil, nil
 }
 
-func (auth *SSPIAuth) Free() {
-	syscall.Syscall6(sec_fn.DeleteSecurityContext,
-		1,
-		uintptr(unsafe.Pointer(&auth.ctxt)),
-		0, 0, 0, 0, 0)
-	syscall.Syscall6(sec_fn.FreeCredentialsHandle,
-		1,
-		uintptr(unsafe.Pointer(&auth.cred)),
-		0, 0, 0, 0, 0)
-}
+func (auth *SSPIAuth) Free() { _ = "STUB: not implemented"; return }
